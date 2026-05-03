@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio — Optimiseur de Portefeuille</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="main.css">
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="noise-overlay"></div>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-mark">
+        <span class="logo-diamond"></span>
+        <span class="logo-diamond small"></span>
+      </div>
+      <div class="logo-text">
+        <span class="logo-name">Portfolio</span>
+        <span class="logo-sub">Optimiseur de Portefeuille</span>
+      </div>
+    </div>
+    <div class="header-nav">
+      <div class="status-indicator">
+        <span class="status-dot"></span>
+        <span class="status-text">Moteur PuLP Actif</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="main-layout">
+
+  <!-- ══ GAUCHE : Paramètres ══ -->
+  <aside class="panel panel-controls">
+    <div class="panel-header">
+      <span class="panel-label">01</span>
+      <h2 class="panel-title">Paramètres</h2>
+    </div>
+
+    <div class="control-section">
+      <label class="control-label">Profil Investisseur</label>
+      <div class="preset-pills">
+        <button class="preset-pill" data-preset="conservateur">🛡️ Conservateur</button>
+        <button class="preset-pill active" data-preset="equilibre">⚖️ Équilibré</button>
+        <button class="preset-pill" data-preset="agressif">🔥 Agressif</button>
+      </div>
+    </div>
+
+    <div class="control-section">
+      <label class="control-label">Budget Total (DT)</label>
+      <div class="input-group">
+        <input type="number" id="budget" class="input-field" value="10000" min="100" step="100">
+        <div class="input-track">
+          <input type="range" id="budget-slider" min="1000" max="100000" step="500" value="10000">
+        </div>
+      </div>
+    </div>
+
+    <div class="control-section">
+      <label class="control-label">Limite de Risque (DT)</label>
+      <div class="input-group">
+        <input type="number" id="max-risk" class="input-field" value="5000" min="0" step="100">
+        <div class="input-track">
+          <input type="range" id="risk-slider" min="0" max="50000" step="500" value="5000">
+        </div>
+      </div>
+    </div>
+
+    <div class="control-section">
+      <label class="control-label">Actifs du Portefeuille</label>
+      <div id="assets-container" class="assets-list"></div>
+      <button id="add-asset-btn" class="btn-ghost">+ Ajouter un Actif</button>
+    </div>
+
+    <button id="solve-btn" class="btn-primary">
+      <span class="btn-icon">▶</span>
+      <span class="btn-text">Optimiser le Portefeuille</span>
+      <span class="btn-shine"></span>
+    </button>
+
+    <div id="error-msg" class="error-msg hidden"></div>
+  </aside>
+
+  <!-- ══ CENTRE : Résultats ══ -->
+  <section class="panel panel-results">
+    <div class="panel-header">
+      <span class="panel-label">02</span>
+      <h2 class="panel-title">Résultats Optimaux</h2>
+      <span id="result-status" class="result-badge hidden">Optimal</span>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card" id="kpi-profit">
+        <div class="kpi-label">Profit Total</div>
+        <div class="kpi-value">—</div>
+        <div class="kpi-sub">en DT</div>
+      </div>
+      <div class="kpi-card highlight" id="kpi-rate">
+        <div class="kpi-label">Taux de Rendement</div>
+        <div class="kpi-value">—</div>
+        <div class="kpi-sub">du capital</div>
+      </div>
+      <div class="kpi-card" id="kpi-invested">
+        <div class="kpi-label">Capital Investi</div>
+        <div class="kpi-value">—</div>
+        <div class="kpi-sub">alloué</div>
+      </div>
+      <div class="kpi-card" id="kpi-remaining">
+        <div class="kpi-label">Solde Non Alloué</div>
+        <div class="kpi-value">—</div>
+        <div class="kpi-sub">restant</div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Allocation du Portefeuille</div>
+        <div class="chart-wrap donut-wrap">
+          <canvas id="donut-chart"></canvas>
+          <div class="donut-center">
+            <div class="donut-label">Budget</div>
+            <div class="donut-val" id="donut-budget-val">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Profit par Actif</div>
+        <div class="chart-wrap">
+          <canvas id="bar-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-title">Détail des Allocations</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Actif</th>
+              <th>Montant (DT)</th>
+              <th>% du Budget</th>
+              <th>Taux Rend.</th>
+              <th>Profit (DT)</th>
+              <th>Poids Risque</th>
+            </tr>
+          </thead>
+          <tbody id="allocation-tbody">
+            <tr class="placeholder-row">
+              <td colspan="6">Lancez l'optimisation pour voir les résultats ↗</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ DROITE : Sensibilité ══ -->
+  <aside class="panel panel-sensitivity">
+    <div class="panel-header">
+      <span class="panel-label">03</span>
+      <h2 class="panel-title">Analyse de Sensibilité</h2>
+    </div>
+
+    <div class="sensitivity-section">
+      <h3 class="sens-title">Prix Duaux (Shadow Prices)</h3>
+      <div class="sens-desc">Impact d'une unité supplémentaire sur le profit</div>
+      <div id="shadow-prices-container" class="sens-cards">
+        <div class="sens-placeholder">En attente d'optimisation...</div>
+      </div>
+    </div>
+
+    <div class="sensitivity-section">
+      <h3 class="sens-title">Coûts Réduits</h3>
+      <div class="sens-desc">Amélioration nécessaire pour inclure un actif exclu</div>
+      <div id="reduced-costs-container" class="sens-cards">
+        <div class="sens-placeholder">En attente d'optimisation...</div>
+      </div>
+    </div>
+
+    <div class="sensitivity-section">
+      <h3 class="sens-title">Plages d'Optimalité</h3>
+      <div class="sens-desc">Fluctuations des rendements sans changer de stratégie</div>
+      <div id="allowable-ranges-container" class="sens-ranges">
+        <div class="sens-placeholder">En attente d'optimisation...</div>
+      </div>
+    </div>
+
+    <div class="sensitivity-section">
+      <h3 class="sens-title">Recommandations Stratégiques</h3>
+      <div id="recommendations-container" class="recs-list">
+        <div class="sens-placeholder">En attente d'optimisation...</div>
+      </div>
+    </div>
+  </aside>
+
+</main>
+
+<div id="loading-overlay" class="loading-overlay hidden">
+  <div class="loading-box">
+    <div class="loading-spinner">
+      <div class="spinner-ring"></div>
+      <div class="spinner-ring delay"></div>
+    </div>
+    <div class="loading-text">Résolution en cours...</div>
+    <div class="loading-sub">Algorithme Simplex · PuLP Engine</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
